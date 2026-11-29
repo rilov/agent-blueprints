@@ -12,6 +12,7 @@
 - [Try it in one minute](#try-it-in-one-minute)
 - [Try it with a real AI model](#try-it-with-a-real-ai-model)
 - [The code, step by step](#the-code-step-by-step)
+- [Use real memory tools](#use-real-memory-tools)
 - [What this blueprint leaves out](#what-this-blueprint-leaves-out)
 - [When to use it, and when not to](#when-to-use-it-and-when-not-to)
 - [Common mistakes](#common-mistakes)
@@ -150,6 +151,62 @@ Two things changed the answer:
 ### Sam asks too
 
 Sam sees the household fact (bike fixed) and the household lesson, but not my rain preference. So for Sam the answer is the bike. Same chain, same facts, a different person, a different answer.
+
+## Use real memory tools
+
+`example.py` and `agent.py` keep memory in a JSON file you can read. Two more versions run the same week with real memory tools. The steps, prompts and fake lookups are the same, so you can compare them.
+
+```bash
+pip install -r requirements-tools.txt
+MODEL=openai:gpt-4.1 python agent_langgraph.py
+MODEL=openai:gpt-4.1 python agent_mem0.py
+```
+
+Both also need an embedding model, which turns text into vectors so memory can be searched by meaning. It defaults to `openai:text-embedding-3-small`. To use another, set `EMBEDDINGS` (any model LangChain's `init_embeddings` supports) and `EMBEDDING_DIMS` to its vector size.
+
+| | `agent.py` | `agent_langgraph.py` | `agent_mem0.py` |
+| --- | --- | --- | --- |
+| The chain | LangChain pipeline | LangGraph graph, one node per step | Plain functions |
+| Where memory lives | `memory.json` | LangGraph store with a vector index (in memory) | Mem0, stored in `mem0-data/` with Qdrant |
+| How recall searches | Every current fact for this person | By meaning | By meaning, with a minimum match score |
+| Who picks the facts to keep | Our prompt, 1 model call | Our prompt, 1 model call | Mem0's own prompt, 1 model call |
+| Who sees what | `scope` on each memory | Namespaces: `("people", "me")`, `("households", "home")` | One `user_id` per person, plus one for the household |
+| "Flat" then "fixed" | Topic match: "fixed" replaces "flat" | Same key: "fixed" overwrites "flat" | Both are kept. Decide sees both dates and trusts the newer |
+
+### agent_langgraph.py
+
+Each step is a node in a LangGraph graph. Memory goes in LangGraph's store, which keeps memories in namespaces, like folders:
+
+```python
+("people", "me", "facts")          # only me
+("households", "home", "facts")    # me and Sam
+("households", "home", "lessons")  # lessons from past mistakes
+```
+
+Recall searches only the namespaces of the person asking, by meaning:
+
+```python
+runtime.store.search(("households", "home", "facts"), query=question, limit=5)
+```
+
+A fact is saved with its topic as the key, so a new "bike" fact overwrites the old one. The store here is `InMemoryStore`, so memory is gone when the program ends. LangGraph's `PostgresStore` keeps it between runs.
+
+### agent_mem0.py
+
+Mem0 does the saving for you. You hand it what the person said, and it asks the model which facts to keep:
+
+```python
+memory.add([{"role": "user", "content": "Bike's fixed, by the way."}],
+           user_id="household-home", metadata={"kind": "fact", "date": "2026-11-25"})
+```
+
+Three things to know:
+
+- **It only adds.** This version of Mem0 (2.x) never updates or deletes a memory when something changes. After Wednesday, "the tire is flat" and "the tire is fixed" are both stored. Each keeps its date, and the decide step trusts the newer one.
+- **It doesn't know who shares what.** We choose the owner when we save: the bike goes to the household, the rain preference to me.
+- **It searches by meaning, with a minimum match score** (0.1 by default), and the search must name an owner, such as `filters={"user_id": "me"}`.
+
+Mem0 sends anonymous usage data by default. `agent_mem0.py` turns that off with `MEM0_TELEMETRY=False`. Everything it stores stays in `mem0-data/`, next to the script.
 
 ## What this blueprint leaves out
 
