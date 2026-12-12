@@ -1,0 +1,17 @@
+# A billing namespace with a database secret.
+# The password is a test value. Honeytoken keys are added by setup.sh
+# with random names, so they are not stored in this repo.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: billing
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: db-credentials
+  namespace: billing
+type: Opaque
+stringData:
+  username: billing_admin
+  password: test-only-not-real
