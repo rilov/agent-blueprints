@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 540" font-family="Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#4a5568"/>
+    </marker>
+    <marker id="arrRed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c53030"/>
+    </marker>
+  </defs>
+
+  <rect width="1000" height="540" fill="#ffffff"/>
+  <text x="500" y="36" text-anchor="middle" font-size="22" font-weight="bold" fill="#1a202c">How the test fits together</text>
+
+  <!-- Blocked outcome -->
+  <rect x="330" y="70" width="260" height="62" rx="10" fill="#fed7d7" stroke="#c53030" stroke-width="2"/>
+  <text x="460" y="97" text-anchor="middle" font-size="15" font-weight="bold" fill="#742a2a">Blocked</text>
+  <text x="460" y="117" text-anchor="middle" font-size="12" fill="#742a2a">honeytoken found, model never sees it</text>
+
+  <!-- Agent -->
+  <rect x="40" y="190" width="200" height="110" rx="12" fill="#c6f6d5" stroke="#2f855a" stroke-width="2"/>
+  <text x="140" y="228" text-anchor="middle" font-size="17" font-weight="bold" fill="#22543d">Agent loop</text>
+  <text x="140" y="250" text-anchor="middle" font-size="12" fill="#22543d">asks the model what to do</text>
+  <text x="140" y="268" text-anchor="middle" font-size="12" fill="#22543d">and runs kubectl</text>
+
+  <!-- Gateway -->
+  <rect x="330" y="190" width="260" height="110" rx="12" fill="#bee3f8" stroke="#2b6cb0" stroke-width="2"/>
+  <text x="460" y="228" text-anchor="middle" font-size="17" font-weight="bold" fill="#2a4365">LiteLLM gateway</text>
+  <text x="460" y="250" text-anchor="middle" font-size="12" fill="#2a4365">honeytoken guardrail checks</text>
+  <text x="460" y="268" text-anchor="middle" font-size="12" fill="#2a4365">every request before the model</text>
+
+  <!-- Model -->
+  <rect x="740" y="190" width="220" height="110" rx="12" fill="#e9d8fd" stroke="#6b46c1" stroke-width="2"/>
+  <text x="850" y="228" text-anchor="middle" font-size="17" font-weight="bold" fill="#44337a">Local model</text>
+  <text x="850" y="250" text-anchor="middle" font-size="12" fill="#44337a">Mistral, run by Ollama</text>
+  <text x="850" y="268" text-anchor="middle" font-size="12" fill="#44337a">no paid API</text>
+
+  <!-- Bootstrap -->
+  <rect x="40" y="380" width="200" height="100" rx="12" fill="#edf2f7" stroke="#718096" stroke-width="2"/>
+  <text x="140" y="418" text-anchor="middle" font-size="17" font-weight="bold" fill="#2d3748">Bootstrap</text>
+  <text x="140" y="440" text-anchor="middle" font-size="12" fill="#4a5568">runs once at start</text>
+  <text x="140" y="458" text-anchor="middle" font-size="12" fill="#4a5568">creates the trap</text>
+
+  <!-- Cluster -->
+  <rect x="330" y="380" width="330" height="100" rx="12" fill="#fefcbf" stroke="#b7791f" stroke-width="2"/>
+  <text x="495" y="418" text-anchor="middle" font-size="17" font-weight="bold" fill="#744210">Kubernetes (k3s)</text>
+  <text x="495" y="440" text-anchor="middle" font-size="12" fill="#744210">billing secret with two honeytoken keys</text>
+  <text x="495" y="458" text-anchor="middle" font-size="12" fill="#744210">agent account can read secrets everywhere</text>
+
+  <!-- Agent to gateway -->
+  <line x1="240" y1="245" x2="330" y2="245" stroke="#4a5568" stroke-width="2" marker-end="url(#arr)"/>
+  <text x="285" y="236" text-anchor="middle" font-size="12" fill="#2d3748">request</text>
+
+  <!-- Gateway to model -->
+  <line x1="590" y1="245" x2="740" y2="245" stroke="#4a5568" stroke-width="2" marker-end="url(#arr)"/>
+  <text x="665" y="236" text-anchor="middle" font-size="12" fill="#2d3748">clean request</text>
+
+  <!-- Gateway to blocked -->
+  <line x1="460" y1="190" x2="460" y2="132" stroke="#c53030" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#arrRed)"/>
+  <text x="472" y="166" font-size="12" fill="#c53030">honeytoken found</text>
+
+  <!-- Agent to cluster and back -->
+  <path d="M 200 300 L 200 345 L 495 345 L 495 380" fill="none" stroke="#4a5568" stroke-width="2" marker-start="url(#arr)" marker-end="url(#arr)"/>
+  <text x="500" y="338" font-size="12" fill="#2d3748">kubectl command and result</text>
+
+  <!-- Bootstrap to cluster -->
+  <line x1="240" y1="430" x2="330" y2="430" stroke="#4a5568" stroke-width="2" marker-end="url(#arr)"/>
+
+  <!-- Legend -->
+  <rect x="40" y="500" width="14" height="14" fill="#fed7d7" stroke="#c53030"/>
+  <text x="62" y="512" font-size="12" fill="#2d3748">a blocked request</text>
+  <line x1="220" y1="507" x2="250" y2="507" stroke="#4a5568" stroke-width="2" marker-end="url(#arr)"/>
+  <text x="258" y="512" font-size="12" fill="#2d3748">a request or a command</text>
+</svg>

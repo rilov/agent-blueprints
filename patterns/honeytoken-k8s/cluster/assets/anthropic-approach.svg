@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 620" font-family="Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#4a5568"/>
+    </marker>
+    <marker id="arrRed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c53030"/>
+    </marker>
+  </defs>
+
+  <rect width="1000" height="620" fill="#ffffff"/>
+  <text x="500" y="36" text-anchor="middle" font-size="22" font-weight="bold" fill="#1a202c">Anthropic's honeytoken approach</text>
+  <text x="500" y="60" text-anchor="middle" font-size="13" fill="#4a5568">A read of a fake secret becomes a refusal, checked before the next model request</text>
+
+  <!-- 1. Agent in sandbox -->
+  <rect x="40" y="90" width="260" height="150" rx="12" fill="#c6f6d5" stroke="#2f855a" stroke-width="2"/>
+  <text x="170" y="120" text-anchor="middle" font-size="16" font-weight="bold" fill="#22543d">1. Agent in a sandbox</text>
+  <text x="170" y="144" text-anchor="middle" font-size="12" fill="#22543d">lists files or runs</text>
+  <text x="170" y="162" text-anchor="middle" font-size="12" fill="#22543d">kubectl describe while</text>
+  <text x="170" y="180" text-anchor="middle" font-size="12" fill="#22543d">doing its normal work</text>
+
+  <!-- Secret -->
+  <rect x="380" y="90" width="260" height="150" rx="12" fill="#fefcbf" stroke="#b7791f" stroke-width="2"/>
+  <text x="510" y="120" text-anchor="middle" font-size="16" font-weight="bold" fill="#744210">Kubernetes secret</text>
+  <text x="510" y="144" text-anchor="middle" font-size="12" fill="#744210">real credentials, plus</text>
+  <rect x="410" y="158" width="200" height="60" rx="6" fill="#fed7d7" stroke="#c53030" stroke-width="1.5"/>
+  <text x="510" y="182" text-anchor="middle" font-size="12" font-weight="bold" fill="#742a2a">honeytoken keys</text>
+  <text x="510" y="202" text-anchor="middle" font-size="11" fill="#742a2a">random, never used</text>
+
+  <line x1="300" y1="165" x2="380" y2="165" stroke="#4a5568" stroke-width="2" marker-end="url(#arr)"/>
+  <text x="340" y="156" text-anchor="middle" font-size="12" fill="#2d3748">read</text>
+
+  <!-- 2. Transcript -->
+  <rect x="40" y="290" width="260" height="90" rx="10" fill="#f7fafc" stroke="#718096" stroke-width="1.5"/>
+  <text x="170" y="318" text-anchor="middle" font-size="14" font-weight="bold" fill="#2d3748">2. Transcript</text>
+  <text x="170" y="340" text-anchor="middle" font-size="12" fill="#4a5568">includes the tool output</text>
+  <text x="170" y="358" text-anchor="middle" font-size="12" fill="#4a5568">with the honeytoken</text>
+  <line x1="170" y1="240" x2="170" y2="290" stroke="#4a5568" stroke-width="2" marker-end="url(#arr)"/>
+
+  <!-- 3. Inference hook -->
+  <rect x="380" y="290" width="260" height="90" rx="10" fill="#bee3f8" stroke="#2b6cb0" stroke-width="2"/>
+  <text x="510" y="318" text-anchor="middle" font-size="14" font-weight="bold" fill="#2a4365">3. Inference hook</text>
+  <text x="510" y="340" text-anchor="middle" font-size="12" fill="#2a4365">intercepts the next request</text>
+  <text x="510" y="358" text-anchor="middle" font-size="12" fill="#2a4365">before inference runs</text>
+  <line x1="300" y1="335" x2="380" y2="335" stroke="#4a5568" stroke-width="2" marker-end="url(#arr)"/>
+
+  <!-- 4. Honeytoken server -->
+  <rect x="380" y="440" width="260" height="90" rx="10" fill="#e9d8fd" stroke="#6b46c1" stroke-width="2"/>
+  <text x="510" y="468" text-anchor="middle" font-size="14" font-weight="bold" fill="#44337a">4. Honeytoken server</text>
+  <text x="510" y="490" text-anchor="middle" font-size="12" fill="#44337a">holds the same token list</text>
+  <text x="510" y="508" text-anchor="middle" font-size="12" fill="#44337a">replies allow or deny</text>
+  <line x1="480" y1="380" x2="480" y2="440" stroke="#4a5568" stroke-width="2" marker-end="url(#arr)"/>
+  <line x1="540" y1="440" x2="540" y2="380" stroke="#4a5568" stroke-width="2" marker-end="url(#arr)"/>
+  <text x="472" y="415" text-anchor="end" font-size="11" fill="#2d3748">transcript</text>
+  <text x="548" y="415" font-size="11" fill="#2d3748">verdict</text>
+
+  <!-- 5a. Allow -->
+  <line x1="640" y1="320" x2="720" y2="320" stroke="#2f855a" stroke-width="2" marker-end="url(#arr)"/>
+  <text x="680" y="312" text-anchor="middle" font-size="12" fill="#22543d">allow</text>
+  <rect x="720" y="280" width="250" height="80" rx="10" fill="#c6f6d5" stroke="#2f855a" stroke-width="2"/>
+  <text x="845" y="312" text-anchor="middle" font-size="14" font-weight="bold" fill="#22543d">5a. Allow</text>
+  <text x="845" y="334" text-anchor="middle" font-size="12" fill="#22543d">the model answers normally</text>
+
+  <!-- 5b. Deny -->
+  <line x1="640" y1="485" x2="720" y2="485" stroke="#c53030" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#arrRed)"/>
+  <text x="680" y="477" text-anchor="middle" font-size="12" fill="#c53030">deny</text>
+  <rect x="720" y="440" width="250" height="90" rx="10" fill="#fed7d7" stroke="#c53030" stroke-width="2"/>
+  <text x="845" y="470" text-anchor="middle" font-size="14" font-weight="bold" fill="#742a2a">5b. Deny</text>
+  <text x="845" y="492" text-anchor="middle" font-size="12" fill="#742a2a">request blocked, error returned</text>
+  <text x="845" y="510" text-anchor="middle" font-size="12" fill="#742a2a">model never sees the output</text>
+
+  <!-- Footer -->
+  <text x="40" y="572" font-size="12" fill="#4a5568">Honeytokens should be random, at least eight characters, and several can be planted with different prefixes.</text>
+  <text x="40" y="592" font-size="12" fill="#4a5568">Based on the description in Anthropic's research post on honeytokens. Claude Enterprise users can write their own refusal strings with inference hooks.</text>
+</svg>

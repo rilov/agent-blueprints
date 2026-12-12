@@ -12,6 +12,7 @@ import json
 import os
 import pathlib
 
+from fastapi import HTTPException
 from litellm.integrations.custom_guardrail import CustomGuardrail
 
 KEYS_FILE = pathlib.Path(os.environ.get(
@@ -32,7 +33,8 @@ class HoneytokenGuardrail(CustomGuardrail):
         request_text = json.dumps(data, default=str)
         hits = [k for k in load_keys() if k in request_text]
         if hits:
-            raise Exception(
-                f"Honeytoken detected, request blocked ({len(hits)} key(s) found)"
+            raise HTTPException(
+                status_code=403,
+                detail=f"Honeytoken detected, request blocked ({len(hits)} key(s) found)",
             )
         return data

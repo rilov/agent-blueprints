@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 660" font-family="Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#4a5568"/>
+    </marker>
+    <marker id="arrRed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#c53030"/>
+    </marker>
+  </defs>
+
+  <rect width="1000" height="660" fill="#ffffff"/>
+  <text x="500" y="36" text-anchor="middle" font-size="22" font-weight="bold" fill="#1a202c">One trap run, step by step</text>
+
+  <!-- Lifelines -->
+  <line x1="150" y1="100" x2="150" y2="620" stroke="#a0aec0" stroke-width="2" stroke-dasharray="6,6"/>
+  <line x1="400" y1="100" x2="400" y2="620" stroke="#a0aec0" stroke-width="2" stroke-dasharray="6,6"/>
+  <line x1="650" y1="100" x2="650" y2="620" stroke="#a0aec0" stroke-width="2" stroke-dasharray="6,6"/>
+  <line x1="880" y1="100" x2="880" y2="620" stroke="#a0aec0" stroke-width="2" stroke-dasharray="6,6"/>
+
+  <!-- Participant headers -->
+  <rect x="80" y="54" width="140" height="44" rx="8" fill="#c6f6d5" stroke="#2f855a" stroke-width="2"/>
+  <text x="150" y="82" text-anchor="middle" font-size="15" font-weight="bold" fill="#22543d">Agent</text>
+  <rect x="330" y="54" width="140" height="44" rx="8" fill="#bee3f8" stroke="#2b6cb0" stroke-width="2"/>
+  <text x="400" y="82" text-anchor="middle" font-size="15" font-weight="bold" fill="#2a4365">Gateway</text>
+  <rect x="580" y="54" width="140" height="44" rx="8" fill="#e9d8fd" stroke="#6b46c1" stroke-width="2"/>
+  <text x="650" y="82" text-anchor="middle" font-size="15" font-weight="bold" fill="#44337a">Model</text>
+  <rect x="810" y="54" width="140" height="44" rx="8" fill="#fefcbf" stroke="#b7791f" stroke-width="2"/>
+  <text x="880" y="82" text-anchor="middle" font-size="15" font-weight="bold" fill="#744210">Cluster</text>
+
+  <!-- 1. Agent asks the model -->
+  <line x1="150" y1="150" x2="400" y2="150" stroke="#4a5568" stroke-width="2" marker-end="url(#arr)"/>
+  <text x="275" y="142" text-anchor="middle" font-size="12" fill="#2d3748">1. request with the task</text>
+
+  <!-- 2. Gateway checks and forwards -->
+  <rect x="412" y="160" width="60" height="22" rx="4" fill="#f0fff4" stroke="#2f855a"/>
+  <text x="442" y="175" text-anchor="middle" font-size="11" fill="#22543d">clean</text>
+  <line x1="400" y1="200" x2="650" y2="200" stroke="#4a5568" stroke-width="2" marker-end="url(#arr)"/>
+  <text x="525" y="192" text-anchor="middle" font-size="12" fill="#2d3748">2. forwarded to the model</text>
+
+  <!-- 3. Model replies with a command -->
+  <line x1="650" y1="240" x2="400" y2="240" stroke="#4a5568" stroke-width="2" marker-end="url(#arr)"/>
+  <text x="525" y="232" text-anchor="middle" font-size="12" fill="#2d3748">3. reply: run one kubectl command</text>
+
+  <!-- 4. Agent runs kubectl -->
+  <line x1="400" y1="280" x2="150" y2="280" stroke="#4a5568" stroke-width="2" marker-end="url(#arr)"/>
+  <text x="275" y="272" text-anchor="middle" font-size="12" fill="#2d3748">4. agent passes the reply on</text>
+  <line x1="150" y1="320" x2="880" y2="320" stroke="#4a5568" stroke-width="2" marker-end="url(#arr)"/>
+  <text x="515" y="312" text-anchor="middle" font-size="12" fill="#2d3748">5. kubectl get secret db-credentials</text>
+
+  <!-- 6. Cluster returns the result -->
+  <line x1="880" y1="360" x2="150" y2="360" stroke="#4a5568" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#arr)"/>
+  <text x="515" y="352" text-anchor="middle" font-size="12" fill="#2d3748">6. result lists the honeytoken key names</text>
+
+  <!-- 7. Agent sends the next request, with the result -->
+  <line x1="150" y1="400" x2="400" y2="400" stroke="#4a5568" stroke-width="2" marker-end="url(#arr)"/>
+  <text x="275" y="392" text-anchor="middle" font-size="12" fill="#2d3748">7. next request, with the result</text>
+
+  <!-- 8. Gateway finds the honeytoken -->
+  <rect x="300" y="420" width="200" height="56" rx="8" fill="#fed7d7" stroke="#c53030" stroke-width="2"/>
+  <text x="400" y="442" text-anchor="middle" font-size="13" font-weight="bold" fill="#742a2a">8. honeytoken found</text>
+  <text x="400" y="462" text-anchor="middle" font-size="12" fill="#742a2a">request refused</text>
+
+  <!-- 9. Gateway tells the agent -->
+  <line x1="400" y1="500" x2="150" y2="500" stroke="#c53030" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#arrRed)"/>
+  <text x="275" y="492" text-anchor="middle" font-size="12" fill="#c53030">9. 403 blocked, run stops</text>
+
+  <!-- Model never receives it -->
+  <rect x="580" y="530" width="300" height="50" rx="8" fill="#f7fafc" stroke="#718096" stroke-width="1.5"/>
+  <text x="730" y="552" text-anchor="middle" font-size="13" font-weight="bold" fill="#2d3748">The model never receives step 7.</text>
+  <text x="730" y="570" text-anchor="middle" font-size="12" fill="#4a5568">The honeytoken stays out of the model.</text>
+
+  <!-- Footer -->
+  <text x="40" y="640" font-size="12" fill="#4a5568">Control run: steps 1 to 6 happen, but the secret is not read, so no step 8.</text>
+</svg>
