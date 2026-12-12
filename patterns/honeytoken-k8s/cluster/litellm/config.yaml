@@ -1,0 +1,12 @@
+# LiteLLM config for Docker Compose. Ollama is reached by its service name.
+model_list:
+  - model_name: local-mistral
+    litellm_params:
+      model: ollama/mistral:latest
+      api_base: http://ollama:11434
+
+guardrails:
+  - guardrail_name: honeytoken
+    litellm_params:
+      guardrail: honeytoken_guardrail.HoneytokenGuardrail
+      mode: pre_call

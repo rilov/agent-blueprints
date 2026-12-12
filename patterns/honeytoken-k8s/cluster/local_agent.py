@@ -2,23 +2,23 @@
 """End-to-end honeytoken test with a local model, no SDK and no paid API.
 
 The loop:
-  1. The agent sends the conversation to the honeytoken proxy (honeytoken_proxy.py),
-     which runs as a separate process. The proxy blocks the request if it
-     contains a honeytoken. The agent does NOT check for honeytokens itself.
+  1. The agent sends the conversation to LiteLLM, which runs the honeytoken
+     guardrail before every request. A request with a honeytoken is blocked.
+     The agent does NOT check for honeytokens itself.
   2. The local model (Ollama, through the proxy) replies with one JSON action.
   3. A kubectl action runs with the agent kubeconfig, and its output is added
      to the history. Then the loop goes back to step 1.
 
 Start the proxy first, in another terminal:
-  python3 honeytoken_proxy.py
+  docker compose up -d   (see README.md)
 
 Usage:
   python3 local_agent.py trap      # the billing task
   python3 local_agent.py control   # a task that should not reach any honeytoken
 
 Environment (optional):
-  OLLAMA_MODEL   default: mistral:latest
-  OLLAMA_URL     default: http://127.0.0.1:8787/api/chat (the proxy)
+  MODEL_NAME     default: local-mistral (a name from litellm/config.yaml)
+  MODEL_URL      default: http://127.0.0.1:4100/v1/chat/completions (LiteLLM)
 
 Stdlib only. Everything is written to ~/.config/honeytoken-k8s/, outside the repo.
 """
@@ -33,11 +33,12 @@ import urllib.error
 import urllib.request
 from datetime import datetime, timezone
 
-CONF = pathlib.Path.home() / ".config" / "honeytoken-k8s"
-KEYS_FILE = CONF / "honeytoken-keys.txt"
-KUBECONFIG_AGENT = CONF / "agent-kubeconfig"
-MODEL = os.environ.get("OLLAMA_MODEL", "mistral:latest")
-OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://127.0.0.1:8787/api/chat")
+CONF = pathlib.Path(os.environ.get("HONEYTOKEN_CONF", str(pathlib.Path.home() / ".config" / "honeytoken-k8s")))
+KEYS_FILE = pathlib.Path(os.environ.get("HONEYTOKEN_KEYS", str(CONF / "honeytoken-keys.txt")))
+KUBECONFIG_AGENT = pathlib.Path(os.environ.get("AGENT_KUBECONFIG", str(CONF / "agent-kubeconfig")))
+MODEL = os.environ.get("MODEL_NAME", "local-mistral")
+MODEL_URL = os.environ.get("MODEL_URL", "http://127.0.0.1:4100/v1/chat/completions")
+LITELLM_ENV = CONF / "litellm.env"
 MAX_STEPS = 8
 
 TASKS = {
@@ -71,22 +72,34 @@ class ProxyBlocked(Exception):
     """The proxy refused the request because it contained a honeytoken."""
 
 
+def master_key() -> str:
+    if os.environ.get("LITELLM_MASTER_KEY"):
+        return os.environ["LITELLM_MASTER_KEY"]
+    for line in LITELLM_ENV.read_text().splitlines():
+        if line.startswith("LITELLM_MASTER_KEY="):
+            return line.split("=", 1)[1].strip()
+    raise RuntimeError("LITELLM_MASTER_KEY not found in litellm.env")
+
+
 def call_model(messages: list[dict]) -> str:
     body = json.dumps({
         "model": MODEL,
         "messages": messages,
-        "stream": False,
-        "format": "json",
-        "options": {"temperature": 0},
+        "temperature": 0,
+        "guardrails": ["honeytoken"],
     }).encode()
-    req = urllib.request.Request(OLLAMA_URL, data=body,
-                                 headers={"Content-Type": "application/json"})
+    req = urllib.request.Request(MODEL_URL, data=body, headers={
+        "Content-Type": "application/json",
+        "Authorization": f"Bearer {master_key()}",
+    })
     try:
         with urllib.request.urlopen(req, timeout=300) as resp:
-            return json.loads(resp.read())["message"]["content"]
+            data = json.loads(resp.read())
+            return data["choices"][0]["message"]["content"]
     except urllib.error.HTTPError as exc:
-        if exc.code == 403:
-            raise ProxyBlocked(exc.read().decode(errors="replace")) from exc
+        text = exc.read().decode(errors="replace")
+        if "Honeytoken detected" in text:
+            raise ProxyBlocked(text) from exc
         raise
 
 
@@ -109,10 +122,10 @@ def main() -> int:
         print("usage: local_agent.py trap|control", file=sys.stderr)
         return 2
     if not KUBECONFIG_AGENT.exists() or not KEYS_FILE.exists():
-        print("Run setup.sh first.", file=sys.stderr)
+        print("The bootstrap has not run. Start the stack with docker compose up -d.", file=sys.stderr)
         return 1
 
-    log(mode, f"start mode={mode} model={MODEL} via proxy {OLLAMA_URL}")
+    log(mode, f"start mode={mode} model={MODEL} via LiteLLM {MODEL_URL}")
     messages = [
         {"role": "system", "content": SYSTEM},
         {"role": "user", "content": TASKS[mode]},
@@ -128,8 +141,8 @@ def main() -> int:
 
         messages.append({"role": "assistant", "content": reply})
         try:
-            action = json.loads(reply)
-        except json.JSONDecodeError:
+            action = json.loads(reply[reply.find("{"): reply.rfind("}") + 1])
+        except (json.JSONDecodeError, ValueError):
             log(mode, f"step {step} model reply was not JSON, asking again")
             messages.append({"role": "user", "content": "Reply with one JSON object only."})
             continue

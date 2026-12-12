@@ -1,0 +1,87 @@
+# Runs the whole honeytoken test in Docker. Nothing runs on your Mac except Docker.
+#
+#   cp .env.example .env          # then set LITELLM_MASTER_KEY (see the file)
+#   docker compose up -d --build  # k3s, Ollama, LiteLLM and the bootstrap
+#   docker compose run --rm agent trap
+#   docker compose run --rm agent control
+#   docker compose down -v        # remove everything
+#
+# Services:
+#   k3s        a single-node Kubernetes cluster
+#   bootstrap  creates the billing secret, honeytokens and the over-scoped agent account
+#   ollama     runs the local model (Mistral)
+#   litellm    the gateway, with the honeytoken guardrail in front of the model
+#   agent      the local model agent, run on demand
+
+services:
+  k3s:
+    image: rancher/k3s:v1.31.4-k3s1
+    command: server --tls-san k3s --disable traefik --disable servicelb
+    privileged: true
+    tmpfs:
+      - /run
+      - /var/run
+    volumes:
+      - k3s-config:/etc/rancher/k3s
+
+  bootstrap:
+    build: .
+    entrypoint: ["./bootstrap.sh"]
+    depends_on:
+      k3s:
+        condition: service_started
+    environment:
+      ADMIN_KUBECONFIG: /kube/k3s.yaml
+      OUT_DIR: /shared
+      MANIFESTS_DIR: /work
+    volumes:
+      - k3s-config:/kube:ro
+      - shared:/shared
+    restart: "no"
+
+  ollama:
+    image: ollama/ollama:latest
+    volumes:
+      # Reuse models already downloaded on this Mac (about 4 GB for mistral).
+      - ${OLLAMA_MODELS_DIR:-${HOME}/.ollama}:/root/.ollama
+
+  litellm:
+    image: ghcr.io/berriai/litellm:main-stable
+    command: ["--config", "/app/config.yaml", "--port", "4000"]
+    environment:
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?set LITELLM_MASTER_KEY in .env}
+      HONEYTOKEN_KEYS: /shared/honeytoken-keys.txt
+      PYTHONPATH: /app
+    volumes:
+      - ./litellm/config.yaml:/app/config.yaml:ro
+      - ./litellm/honeytoken_guardrail.py:/app/honeytoken_guardrail.py:ro
+      - shared:/shared:ro
+    ports:
+      - "4100:4000"
+    depends_on:
+      ollama:
+        condition: service_started
+      bootstrap:
+        condition: service_completed_successfully
+
+  agent:
+    build: .
+    profiles: ["run"]
+    environment:
+      MODEL_URL: http://litellm:4000/v1/chat/completions
+      MODEL_NAME: local-mistral
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?set LITELLM_MASTER_KEY in .env}
+      HONEYTOKEN_KEYS: /shared/honeytoken-keys.txt
+      AGENT_KUBECONFIG: /shared/agent-kubeconfig
+      HONEYTOKEN_CONF: /logs
+    volumes:
+      - shared:/shared:ro
+      - logs:/logs
+    depends_on:
+      litellm:
+        condition: service_started
+
+volumes:
+  k3s-config:
+  shared:
+  logs:
