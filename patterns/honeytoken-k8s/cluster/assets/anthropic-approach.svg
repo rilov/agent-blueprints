@@ -10,7 +10,7 @@
 
   <rect width="1000" height="620" fill="#ffffff"/>
   <text x="500" y="36" text-anchor="middle" font-size="22" font-weight="bold" fill="#1a202c">Anthropic's honeytoken approach</text>
-  <text x="500" y="60" text-anchor="middle" font-size="13" fill="#4a5568">A read of a fake secret becomes a refusal, checked before the next model request</text>
+  <text x="500" y="60" text-anchor="middle" font-size="13" fill="#4a5568">A read of a fake secret becomes a refusal, checked before every prompt reaches inference</text>
 
   <!-- 1. Agent in sandbox -->
   <rect x="40" y="90" width="260" height="150" rx="12" fill="#c6f6d5" stroke="#2f855a" stroke-width="2"/>
@@ -40,7 +40,7 @@
   <!-- 3. Inference hook -->
   <rect x="380" y="290" width="260" height="90" rx="10" fill="#bee3f8" stroke="#2b6cb0" stroke-width="2"/>
   <text x="510" y="318" text-anchor="middle" font-size="14" font-weight="bold" fill="#2a4365">3. Inference hook</text>
-  <text x="510" y="340" text-anchor="middle" font-size="12" fill="#2a4365">intercepts the next request</text>
+  <text x="510" y="340" text-anchor="middle" font-size="12" fill="#2a4365">intercepts every prompt</text>
   <text x="510" y="358" text-anchor="middle" font-size="12" fill="#2a4365">before inference runs</text>
   <line x1="300" y1="335" x2="380" y2="335" stroke="#4a5568" stroke-width="2" marker-end="url(#arr)"/>
 
@@ -66,10 +66,10 @@
   <text x="680" y="477" text-anchor="middle" font-size="12" fill="#c53030">deny</text>
   <rect x="720" y="440" width="250" height="90" rx="10" fill="#fed7d7" stroke="#c53030" stroke-width="2"/>
   <text x="845" y="470" text-anchor="middle" font-size="14" font-weight="bold" fill="#742a2a">5b. Deny</text>
-  <text x="845" y="492" text-anchor="middle" font-size="12" fill="#742a2a">request blocked, error returned</text>
-  <text x="845" y="510" text-anchor="middle" font-size="12" fill="#742a2a">model never sees the output</text>
+  <text x="845" y="492" text-anchor="middle" font-size="12" fill="#742a2a">error triggered</text>
+  <text x="845" y="510" text-anchor="middle" font-size="12" fill="#742a2a">model response aborted</text>
 
   <!-- Footer -->
-  <text x="40" y="572" font-size="12" fill="#4a5568">Honeytokens should be random, at least eight characters, and several can be planted with different prefixes.</text>
+  <text x="40" y="572" font-size="12" fill="#4a5568">Honeytokens should be random, at least eight characters, and several with different datestamps and starting characters improve the odds.</text>
   <text x="40" y="592" font-size="12" fill="#4a5568">Based on the description in Anthropic's research post on honeytokens. Claude Enterprise users can write their own refusal strings with inference hooks.</text>
 </svg>
